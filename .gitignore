@@ -1,0 +1,39 @@
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.pyo
+*.pkl
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+ENV/
+env/
+
+# Local database & data
+life_os.db
+*.db
+
+# Imports processing outputs
+imports/processed/
+
+# Logs / debug artifacts
+bot_log.txt
+pdf_debug.txt
+*.log
+
+# Secrets (NEVER commit)
+vault.py
+credentials.json
+service_account.json
+
+# Streamlit
+.streamlit/
+
+# Editor/OS noise
+.vscode/
+Thumbs.db

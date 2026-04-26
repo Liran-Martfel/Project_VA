@@ -1,0 +1,52 @@
+This is the Master Project Charter. It combines my vision, the specific rules of engagement you must follow, and the exact process for how Claude and gemini will handle this project.
+
+📑 Master Project Charter: The Life OS
+Version: 1.0 (Initialization)
+Lead Strategist: Gemini | Lead Developer: Claude | Project Owner: Liran
+
+1. The Core Idea
+A fully local, private Life OS designed to centralize tasks, habits, projects, learning, and financial management into a single, high-end digital environment.
+Privacy First: All data stays on the local machine (laptop/phone).
+Intelligence: AI (Gemini/Claude) acts as the "Agent" that can mark tasks, add/remove items, and provide insights.
+Automation: The system works in the background, providing weekly reports via Telegram/WhatsApp and daily motivational quotes.
+
+2. The Golden Rules (Rules of Engagement)
+These rules are non-negotiable and govern every interaction:
+Strict Approval Protocol: No code is written and no phase is "completed" until you explicitly approve the current step. We move one step at a time.
+AI-Managed Documentation: You do not write the documentation. Claude and I are responsible for maintaining the project_update.md file.
+The "Full-Block" Sync: Every 20 minutes of work, or upon completion of a milestone, the AI must provide a full, updated version of the master document for you to copy-paste.
+UI/UX Verification: When Claude creates a UI/UX layout, I (Gemini) must review and explain it to you. You must see and approve the visual logic before the backend code is finalized.
+Efficiency First: Code must be optimized for "Token Economy" (not bloated) and UI/UX must be minimalist yet high-functioning.
+
+3. The Handling Process (Step-by-Step)
+Step 1: Planning & Setup. Define the folders, the "Sync Protocol," and the core rules (Current Stage).
+Step 2: The Database (SQL). Build the tables in DB Browser for SQLite. and update on github
+Step 3: The Background "Engine". Create the scripts for CSV parsing and the Telegram/WhatsApp bot.
+Step 4: The UI/UX Shell. Build the "Glassmorphism" interface with the Light/Dark toggle and the tab system.
+Step 5: The AI Brain. Integrate the logic that allows you to "ask the agent" to update your life for you.
+
+4. Technical Requirements
+Database: SQLite (Managed via DB Browser).
+Interface: A local website (Python-based) optimized for both laptop and mobile screens.
+Financials: Automatic parsing of bank CSV files from an /imports folder.
+Visuals: Dark Mode by default, Light Mode toggle (Top-Left), Tabs for navigation, Quote bar at the bottom.
+
+5. Definition of Success
+Clear, clean, and perfected stages approved by you.
+A documentation file that effectively "self-updates" every 20 minutes of project work.
+Full mobile/laptop availability with high-end UI-UX.
+Claude has "Total Recall" of the project via the master document.
+A background system that runs without manual intervention.
+
+
+
+
+
+
+
+
+
+
+
+
+
