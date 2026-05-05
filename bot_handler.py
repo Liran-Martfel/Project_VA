@@ -27,7 +27,7 @@ def get_weekly_summary():
     # Simple summary query
     cursor.execute('''
         SELECT type, SUM(amount) 
-        FROM finances 
+        FROM transactions 
         WHERE date >= date('now', '-7 days')
         GROUP BY type
     ''')

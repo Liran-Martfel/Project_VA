@@ -36,7 +36,7 @@ def scheduled_job():
     send_telegram_briefing()  # Sends the Telegram message
 
 # Set schedule for 15:30 PM local time
-schedule.every().day.at("15:30").do(scheduled_job)
+# schedule.every().day.at("15:30").do(scheduled_job)
 
 if __name__ == "__main__":
     print("Briefing Scheduler is online. Waiting for 15:30...")

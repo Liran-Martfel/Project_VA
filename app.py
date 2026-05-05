@@ -3,9 +3,24 @@ import sqlite3
 import pandas as pd
 from datetime import datetime, timedelta
 import vault as secrets
+import os
+import requests
 
-# Access Passkey from Vault
-DASHBOARD_PASSKEY = str(secrets.DASHBOARD_PASSKEY)
+from cloud.storage import is_firestore_enabled, FirestoreStorage
+
+# Access Secrets (Prefer Environment Variables for Cloud Run)
+DASHBOARD_PASSKEY = os.environ.get("DASHBOARD_PASSKEY", str(secrets.DASHBOARD_PASSKEY))
+BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", getattr(secrets, 'TELEGRAM_BOT_TOKEN', ""))
+CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", getattr(secrets, 'TELEGRAM_CHAT_ID', ""))
+
+def notify_telegram(message: str):
+    if not BOT_TOKEN or not CHAT_ID:
+        return
+    try:
+        url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+        requests.post(url, json={"chat_id": CHAT_ID, "text": message}, timeout=5)
+    except Exception as e:
+        print(f"Failed to send Telegram notification: {e}")
 
 # --- PAGE CONFIG ---
 st.set_page_config(page_title="Life OS Dashboard", layout="wide", initial_sidebar_state="collapsed")
@@ -17,75 +32,162 @@ if 'authenticated' not in st.session_state:
 # --- CSS INJECTION (RESTORING INDIGO MOCKUP) ---
 def inject_custom_css():
     st.markdown("""
-    <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap');
-    
-    .block-container {
-        padding-top: 2rem !important;
-        max-width: 95% !important;
-    }
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap');
 
-    .stApp {
-        background: radial-gradient(circle at top left, #1e1b4b 0%, #0f172a 100%);
-        color: #f8fafc;
-        font-family: 'Inter', sans-serif;
-    }
+        :root {
+            --primary: #8b5cf6;
+            --secondary: #3b82f6;
+            --primary-glow: rgba(139, 92, 246, 0.4);
+            --bg-dark: #09090b;
+            --card-bg: rgba(24, 24, 27, 0.65);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-main: #fafafa;
+            --text-muted: #a1a1aa;
+        }
 
-    /* Glassmorphism Card */
-    .bento-card, .login-card {
-        background: rgba(255, 255, 255, 0.05);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 24px;
-        padding: 40px;
-        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
-    }
+        /* Global Reset */
+        .stApp {
+            background: radial-gradient(circle at top left, #171717, #09090b) !important;
+            background-attachment: fixed !important;
+            font-family: 'Outfit', sans-serif;
+            color: var(--text-main);
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
 
-    .login-container {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 80vh;
-    }
+        header, footer, #MainMenu {visibility: hidden;}
 
-    h1, h2 {
-        color: #ffffff !important;
-        font-weight: 600 !important;
-        letter-spacing: -0.05em !important;
-    }
+        /* Modern Centering for Login */
+        .login-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 70vh;
+            width: 100%;
+        }
 
-    .stButton>button {
-        background: linear-gradient(90deg, #6366f1 0%, #a855f7 100%) !important;
-        border: none !important;
-        color: white !important;
-        border-radius: 12px !important;
-        padding: 10px 30px !important;
-        font-weight: 600 !important;
-        transition: all 0.3s;
-    }
-    
-    .stButton>button:hover {
-        transform: scale(1.05);
-        box-shadow: 0 0 20px rgba(99, 102, 241, 0.4);
-    }
-    </style>
+        .login-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border);
+            border-radius: 32px;
+            padding: 50px;
+            width: 450px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+            text-align: center;
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Bento Grid Styling */
+        .bento-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: 28px;
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .bento-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -150%;
+            width: 50%; height: 100%;
+            background: linear-gradient(to right, transparent, rgba(255,255,255,0.04), transparent);
+            transform: skewX(-20deg);
+            transition: all 0.7s ease;
+        }
+
+        .bento-card:hover::before {
+            left: 200%;
+        }
+
+        .bento-card:hover {
+            border-color: rgba(139, 92, 246, 0.4);
+            box-shadow: 0 15px 35px rgba(139, 92, 246, 0.15);
+            transform: translateY(-6px);
+        }
+
+        h1, h2, h3 {
+            color: var(--text-main) !important;
+            font-weight: 600 !important;
+            letter-spacing: -0.02em;
+            margin-bottom: 1.2rem !important;
+        }
+
+        .stButton>button {
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%) !important;
+            border: none !important;
+            color: white !important;
+            border-radius: 14px !important;
+            padding: 14px !important;
+            font-weight: 600 !important;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stButton>button:hover {
+            box-shadow: 0 8px 25px var(--primary-glow);
+            transform: translateY(-2px) scale(1.01);
+        }
+        
+        .stButton>button:active {
+            transform: translateY(1px);
+        }
+
+        input {
+            border-radius: 14px !important;
+            background: rgba(24, 24, 27, 0.8) !important;
+            border: 1px solid var(--card-border) !important;
+            color: white !important;
+            transition: all 0.3s ease !important;
+            padding: 12px 16px !important;
+        }
+        
+        input:focus {
+            border-color: var(--primary) !important;
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2) !important;
+        }
+        </style>
     """, unsafe_allow_html=True)
 
 # --- LOGIN PAGE ---
 def render_login_page():
-    st.markdown('<div class="login-container">', unsafe_allow_html=True)
+    # Use a single markdown block for the wrapper to avoid Streamlit's auto-closing tags
+    st.markdown('<div class="login-wrapper">', unsafe_allow_html=True)
     with st.container():
-        st.markdown('<div class="login-card" style="text-align: center; width: 400px; margin: auto;">', unsafe_allow_html=True)
-        st.markdown('<h1>Welcome to Life OS</h1>', unsafe_allow_html=True)
-        st.write("---")
-        password = st.text_input("Enter Passkey", type="password")
-        if st.button("Unlock Dashboard"):
+        st.markdown('<div class="login-card">', unsafe_allow_html=True)
+        st.markdown('<h1>Life OS</h1>', unsafe_allow_html=True)
+        st.markdown('<p style="color:#94a3b8; margin-bottom: 2rem;">Authorized Personnel Only</p>', unsafe_allow_html=True)
+        
+        password = st.text_input("Enter Passkey", type="password", key="pass_input", label_visibility="collapsed", placeholder="Enter Passkey...")
+        if st.button("Unlock Dashboard", key="login_btn"):
             if password == DASHBOARD_PASSKEY:
                 st.session_state.authenticated = True
                 st.rerun()
             else:
                 st.error("Access Denied.")
+        
         st.markdown('</div>', unsafe_allow_html=True)
     st.markdown('</div>', unsafe_allow_html=True)
 
@@ -107,6 +209,50 @@ def get_metadata(key):
     conn.close()
     return res[0] if res else None
 
+_fs = FirestoreStorage() if is_firestore_enabled() else None
+
+def add_task(title: str, due_date, category: str):
+    if _fs:
+        _fs.add_task(title=title, category=category, status="Pending", due_date=due_date.strftime('%Y-%m-%d') if due_date else None)
+        return
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "INSERT INTO tasks (title, due_date, category) VALUES (?, ?, ?)",
+        (title, due_date.strftime('%Y-%m-%d') if due_date else None, category),
+    )
+    conn.commit()
+    conn.close()
+
+def fetch_open_tasks(view_filter: str) -> pd.DataFrame:
+    if _fs:
+        rows = _fs.list_open_tasks()
+        if not rows:
+            return pd.DataFrame(columns=["id", "title", "due_date", "created_at", "category"])
+        df = pd.DataFrame(rows)
+        df = df.rename(columns={"_id": "id"})
+        # Normalize fields expected by UI
+        for col in ["due_date", "created_at", "category", "title"]:
+            if col not in df.columns:
+                df[col] = None
+        # Apply same filters used for SQLite
+        if view_filter == "Only Tasks":
+            df = df[~df["category"].isin(["Inbox", "Calendar"])]
+        elif view_filter == "Only Emails":
+            df = df[df["category"] == "Inbox"]
+        elif view_filter == "Only Calendar":
+            df = df[df["category"] == "Calendar"]
+        return df[["id", "title", "due_date", "created_at", "category"]]
+
+    conn = get_db_connection()
+    where = "WHERE status NOT IN ('Done', 'completed', 'Completed')"
+    if view_filter == "Only Tasks": where += " AND category NOT IN ('Inbox', 'Calendar')"
+    elif view_filter == "Only Emails": where += " AND category = 'Inbox'"
+    elif view_filter == "Only Calendar": where += " AND category = 'Calendar'"
+    df = pd.read_sql_query(f"SELECT id, title, due_date, created_at, category FROM tasks {where}", conn)
+    conn.close()
+    return df
+
 # --- COMPONENTS ---
 def render_deadline_square():
     st.markdown('<div class="bento-card">', unsafe_allow_html=True)
@@ -122,41 +268,47 @@ def render_deadline_square():
             d = st.date_input("Deadline", None)
             if st.form_submit_button("Launch"):
                 if t:
-                    conn = get_db_connection()
-                    cursor = conn.cursor()
-                    cursor.execute("INSERT INTO tasks (title, due_date, category) VALUES (?, ?, ?)", (t, d.strftime('%Y-%m-%d') if d else None, 'Personal'))
-                    conn.commit(); conn.close(); st.rerun()
+                    add_task(t, d, "Personal")
+                    st.rerun()
 
     # --- DATA FETCH ---
-    conn = get_db_connection()
-    where = "WHERE status NOT IN ('Done', 'completed', 'Completed')"
-    if view_filter == "Only Tasks": where += " AND category NOT IN ('Inbox', 'Calendar')"
-    elif view_filter == "Only Emails": where += " AND category = 'Inbox'"
-    elif view_filter == "Only Calendar": where += " AND category = 'Calendar'"
-    
-    df = pd.read_sql_query(f"SELECT id, title, due_date, created_at, category FROM tasks {where}", conn)
-    conn.close()
+    df = fetch_open_tasks(view_filter)
 
     if not df.empty:
         today = datetime.now().date()
-        overdue_count = len(df[pd.to_datetime(df['due_date']).dt.date < today])
+        today_ts = pd.Timestamp(today)  # needed for pandas datetime64 comparison
+        overdue_df = df[pd.to_datetime(df['due_date'], errors='coerce') < today_ts]
+        overdue_count = len(overdue_df)
         if overdue_count > 0:
             if st.button(f"🧹 Clean Slate: Move {overdue_count} Overdue to Today"):
-                conn = get_db_connection(); cursor = conn.cursor()
-                cursor.execute("UPDATE tasks SET due_date = ?, sync_flag = 'date_updated' WHERE due_date < ?", (today.strftime('%Y-%m-%d'), today.strftime('%Y-%m-%d')))
-                conn.commit(); conn.close(); st.rerun()
+                overdue_ids = overdue_df['id'].tolist()
+                if _fs:
+                    for t_id in overdue_ids:
+                        _fs.db.collection("tasks").document(t_id).update({"due_date": today.strftime('%Y-%m-%d')})
+                else:
+                    conn = get_db_connection()
+                    cursor = conn.cursor()
+                    # Securely format the IN clause
+                    placeholders = ','.join(['?'] * len(overdue_ids))
+                    params = [today.strftime('%Y-%m-%d')] + overdue_ids
+                    cursor.execute(f"UPDATE tasks SET due_date = ?, sync_flag = 'date_updated' WHERE id IN ({placeholders})", params)
+                    conn.commit()
+                    conn.close()
+                st.rerun()
 
     if df.empty:
         st.write("Radar is clear. 🕊️")
     else:
         today = datetime.now().date()
+        today_ts = pd.Timestamp(today)  # for datetime64 comparison
         # Find next Sunday for the "This Week" boundary
         days_until_sunday = (6 - today.weekday()) % 7
-        if days_until_sunday == 0: days_until_sunday = 7 # If today is Sunday, look at next Sunday
-        next_sunday = today + timedelta(days=days_until_sunday)
+        if days_until_sunday == 0: days_until_sunday = 7
+        next_sunday_ts = pd.Timestamp(today + timedelta(days=days_until_sunday))
         
-        df['due_date'] = pd.to_datetime(df['due_date']).dt.date
-        df['created_at'] = pd.to_datetime(df['created_at']).dt.date
+        # Keep as Timestamp for consistent comparisons — convert to .date() only for widgets
+        df['due_date_ts'] = pd.to_datetime(df['due_date'], errors='coerce')
+        df['created_at'] = pd.to_datetime(df['created_at'], errors='coerce').dt.date
         
         # --- HEADERS ---
         cols = st.columns([0.4, 0.15, 0.2, 0.25])
@@ -166,47 +318,41 @@ def render_deadline_square():
         cols[3].markdown("**Actions**")
         st.write("---")
 
-        # --- GROUPING LOGIC ---
+        # --- GROUPING LOGIC (all comparisons use Timestamp) ---
         groups = {
-            "🚨 OVERDUE": df[df['due_date'] < today],
-            "📅 TODAY": df[df['due_date'] == today],
-            "🟡 THIS WEEK": df[(df['due_date'] > today) & (df['due_date'] <= next_sunday)],
-            "🚀 LATER": df[df['due_date'] > next_sunday],
-            "⚪ NO DEADLINE": df[df['due_date'].isna()]
+            "🚨 OVERDUE":   df[df['due_date_ts'] < today_ts],
+            "📅 TODAY":     df[df['due_date_ts'] == today_ts],
+            "🟡 THIS WEEK": df[(df['due_date_ts'] > today_ts) & (df['due_date_ts'] <= next_sunday_ts)],
+            "🚀 LATER":     df[df['due_date_ts'] > next_sunday_ts],
+            "⚪ NO DEADLINE": df[df['due_date_ts'].isna()]
         }
 
         for group_name, group_df in groups.items():
             if not group_df.empty:
                 st.markdown(f"#### {group_name}")
                 for _, row in group_df.iterrows():
-                    # Color Logic
                     dot = "🟢"
                     if group_name == "🚨 OVERDUE": dot = "🔴"
                     elif group_name == "📅 TODAY": dot = "🟡"
                     elif group_name == "🟡 THIS WEEK": dot = "🟡"
                     elif group_name == "⚪ NO DEADLINE": dot = "⚪"
                     
-                    opened_str = row['created_at'].strftime('%b %d')
+                    try:
+                        opened_str = row['created_at'].strftime('%b %d') if pd.notna(row['created_at']) else "—"
+                    except:
+                        opened_str = "—"
                     
                     r_cols = st.columns([0.4, 0.15, 0.2, 0.25])
-                    # Column 1: Title
                     r_cols[0].write(f"{dot} {row['title'][:45]}")
-                    
-                    # Column 2: Opened
                     r_cols[1].write(f"`{opened_str}`")
                     
-                    # Column 3: ADJUST DEADLINE (Date Input) - FIXED FOR NaT
-                    raw_due = row['due_date']
-                    # Check for NaT or None
-                    if pd.isna(raw_due):
-                        current_val = today
-                    else:
-                        current_val = raw_due
+                    # Column 3: Date picker — convert Timestamp → Python date for the widget
+                    raw_ts = row['due_date_ts']
+                    current_val = raw_ts.date() if pd.notna(raw_ts) else today
                         
                     new_due = r_cols[2].date_input("Adjust", value=current_val, key=f"adj_{row['id']}", label_visibility="collapsed")
                     
-                    # Only update if the value actually changed from the original (or if it was None and we picked a date)
-                    if (pd.isna(raw_due) and new_due != today) or (not pd.isna(raw_due) and new_due != raw_due):
+                    if new_due != current_val:
                         conn = get_db_connection(); cursor = conn.cursor()
                         cursor.execute("UPDATE tasks SET due_date = ?, sync_flag = 'date_updated' WHERE id = ?", (new_due.strftime('%Y-%m-%d'), row['id']))
                         conn.commit(); conn.close(); st.rerun()
@@ -214,9 +360,16 @@ def render_deadline_square():
                     # Column 4: Actions
                     btn_cols = r_cols[3].columns(2)
                     if btn_cols[0].button("✅", key=f"done_{row['id']}"):
-                        conn = get_db_connection(); cursor = conn.cursor()
-                        cursor.execute("UPDATE tasks SET status = 'Done' WHERE id = ?", (row['id'],))
-                        conn.commit(); conn.close(); st.rerun()
+                        if _fs:
+                            # Implementation for Firestore task completion
+                            _fs.db.collection("tasks").document(row['id']).update({"status": "Done"})
+                        else:
+                            conn = get_db_connection(); cursor = conn.cursor()
+                            cursor.execute("UPDATE tasks SET status = 'Done' WHERE id = ?", (row['id'],))
+                            conn.commit(); conn.close()
+                        
+                        notify_telegram(f"✅ המשימה '{row['title']}' הושלמה בהצלחה!")
+                        st.rerun()
                     
                     if btn_cols[1].button("📅", key=f"snz_{row['id']}"):
                         tomorrow = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d')
@@ -236,7 +389,15 @@ def render_financial_square():
     today = datetime.now()
     first_of_month = today.replace(day=1).strftime('%Y-%m-%d')
     
-    df_tx = pd.read_sql_query(f"SELECT amount, type FROM transactions WHERE date >= '{first_of_month}'", conn)
+    if _fs:
+        txs = _fs.list_transactions(start_date=first_of_month)
+        df_tx = pd.DataFrame(txs) if txs else pd.DataFrame(columns=['amount', 'type'])
+        goals = _fs.list_financial_goals()
+        goal_df = pd.DataFrame(goals) if goals else pd.DataFrame(columns=['goal_name', 'target_amount', 'current_amount'])
+    else:
+        df_tx = pd.read_sql_query(f"SELECT amount, type FROM transactions WHERE date >= '{first_of_month}'", conn)
+        goal_df = pd.read_sql_query("SELECT id, goal_name, target_amount, current_amount FROM financial_goals LIMIT 1", conn)
+
     expenses = df_tx[df_tx['type'] == 'Expense']['amount'].sum() if not df_tx.empty else 0
     income = df_tx[df_tx['type'] == 'Income']['amount'].sum() if not df_tx.empty else 0
     net_savings = income - expenses
@@ -249,11 +410,10 @@ def render_financial_square():
     st.write("---")
     
     # 2. Financial Goal
-    goal_df = pd.read_sql_query("SELECT id, goal_name, target_amount, current_amount FROM financial_goals LIMIT 1", conn)
     if not goal_df.empty:
-        g_name = goal_df.iloc[0]['goal_name']
-        t_amt = goal_df.iloc[0]['target_amount']
-        c_amt = goal_df.iloc[0]['current_amount']
+        g_name = goal_df.iloc[0].get('goal_name', 'Saving Goal')
+        t_amt = goal_df.iloc[0].get('target_amount', 0)
+        c_amt = goal_df.iloc[0].get('current_amount', 0)
         pct = min(c_amt / t_amt, 1.0) if t_amt > 0 else 0
         
         c1, c2 = st.columns([0.8, 0.2])
@@ -274,7 +434,6 @@ def render_financial_square():
                 if st.button("Extract & Sync Data"):
                     try:
                         import pdfplumber
-                        import pandas as pd
                         import io
                         
                         # Open the uploaded PDF directly from memory
@@ -408,9 +567,18 @@ def render_learning_square():
                     st.rerun()
 
     # --- LIST ---
-    conn = get_db_connection()
-    df = pd.read_sql_query("SELECT * FROM learning WHERE status = 'Active' ORDER BY last_updated DESC", conn)
-    conn.close()
+    if _fs:
+        learn_items = _fs.list_learning()
+        df = pd.DataFrame(learn_items) if learn_items else pd.DataFrame()
+        if not df.empty:
+            df = df.rename(columns={"_id": "id"})
+            # Firestore uses ISO strings, SQLite uses timestamps. We'll sort if possible.
+            if 'last_updated' in df.columns:
+                df = df.sort_values(by='last_updated', ascending=False)
+    else:
+        conn = get_db_connection()
+        df = pd.read_sql_query("SELECT * FROM learning WHERE status = 'Active' ORDER BY last_updated DESC", conn)
+        conn.close()
     
     if df.empty:
         st.write("What are we learning today? Add something above! 🚀")
@@ -423,11 +591,14 @@ def render_learning_square():
             # Interactive Slider to update
             new_prog = st.slider("Update Progress", 0, 100, int(row['progress']), key=f"prog_{row['id']}", label_visibility="collapsed")
             if new_prog != row['progress']:
-                conn = get_db_connection()
-                cursor = conn.cursor()
-                cursor.execute("UPDATE learning SET progress = ?, last_updated = CURRENT_TIMESTAMP WHERE id = ?", (new_prog, row['id']))
-                conn.commit()
-                conn.close()
+                if _fs:
+                    _fs.update_learning_progress(row['id'], new_prog)
+                else:
+                    conn = get_db_connection()
+                    cursor = conn.cursor()
+                    cursor.execute("UPDATE learning SET progress = ?, last_updated = CURRENT_TIMESTAMP WHERE id = ?", (new_prog, row['id']))
+                    conn.commit()
+                    conn.close()
                 st.rerun()
     st.markdown('</div>', unsafe_allow_html=True)
 
@@ -435,8 +606,7 @@ def render_habit_square():
     st.markdown('<div class="bento-card">', unsafe_allow_html=True)
     st.subheader("⚡ Habit Engine")
     
-    conn = get_db_connection()
-    cursor = conn.cursor()
+    conn = get_db_connection() if not _fs else None
     
     # --- ADD HABIT ---
     with st.expander("➕ New Habit"):
@@ -444,11 +614,22 @@ def render_habit_square():
             h_name = st.text_input("Habit Name")
             if st.form_submit_button("Start Streak"):
                 if h_name:
-                    cursor.execute("INSERT INTO habits (name) VALUES (?)", (h_name,))
-                    conn.commit(); st.rerun()
+                    if _fs:
+                        _fs.db.collection("habits").add({"name": h_name, "created_at": datetime.now().isoformat()})
+                    else:
+                        cursor = conn.cursor()
+                        cursor.execute("INSERT INTO habits (name) VALUES (?)", (h_name,))
+                        conn.commit()
+                    st.rerun()
 
     # --- FETCH HABITS ---
-    habits = pd.read_sql_query("SELECT id, name FROM habits", conn)
+    if _fs:
+        habits_list = _fs.list_habits()
+        habits = pd.DataFrame(habits_list) if habits_list else pd.DataFrame()
+        if not habits.empty: habits = habits.rename(columns={"_id": "id"})
+    else:
+        habits = pd.read_sql_query("SELECT id, name FROM habits", conn)
+    
     today = datetime.now().date()
     
     if habits.empty:
@@ -458,67 +639,111 @@ def render_habit_square():
             h_id, h_name = row['id'], row['name']
             
             # Check if done today
-            done_today = pd.read_sql_query(f"SELECT id FROM habit_logs WHERE habit_id = {h_id} AND date = '{today}'", conn)
+            if _fs:
+                doc_id = f"{h_id}_{today.strftime('%Y-%m-%d')}"
+                done_today_doc = _fs.db.collection("habit_logs").document(doc_id).get()
+                is_done_val = done_today_doc.exists
+            else:
+                done_today = pd.read_sql_query(f"SELECT id FROM habit_logs WHERE habit_id = {h_id} AND date = '{today}'", conn)
+                is_done_val = not done_today.empty
             
-            # Calculate Streak
-            logs = pd.read_sql_query(f"SELECT date FROM habit_logs WHERE habit_id = {h_id} ORDER BY date DESC", conn)
+            # --- Streak Calculation ---
             streak = 0
-            if not logs.empty:
-                check_date = today
-                log_dates = set(pd.to_datetime(logs['date']).dt.date)
-                
-                # If not done today, start checking from yesterday
-                if today not in log_dates:
-                    check_date = today - timedelta(days=1)
-                
-                while check_date in log_dates:
-                    streak += 1
-                    check_date -= timedelta(days=1)
+            if _fs:
+                logs = _fs.list_habit_logs(h_id)
+                if logs:
+                    log_dates = set(l['date'] for l in logs)
+                    check_date = today
+                    today_str = today.strftime('%Y-%m-%d')
+                    if today_str not in log_dates: check_date = today - timedelta(days=1)
+                    while check_date.strftime('%Y-%m-%d') in log_dates:
+                        streak += 1
+                        check_date -= timedelta(days=1)
+            else:
+                logs = pd.read_sql_query(f"SELECT date FROM habit_logs WHERE habit_id = {h_id} ORDER BY date DESC", conn)
+                if not logs.empty:
+                    check_date = today
+                    log_dates = set(pd.to_datetime(logs['date']).dt.date)
+                    if today not in log_dates: check_date = today - timedelta(days=1)
+                    while check_date in log_dates:
+                        streak += 1
+                        check_date -= timedelta(days=1)
 
             cols = st.columns([0.1, 0.7, 0.2])
-            is_done = cols[0].checkbox("", value=not done_today.empty, key=f"hab_{h_id}")
+            is_done = cols[0].checkbox("", value=is_done_val, key=f"hab_{h_id}")
             
-            # Toggle Log
-            if is_done and done_today.empty:
-                cursor.execute("INSERT INTO habit_logs (habit_id, date) VALUES (?, ?)", (h_id, today))
-                conn.commit(); st.rerun()
-            elif not is_done and not done_today.empty:
-                cursor.execute("DELETE FROM habit_logs WHERE habit_id = ? AND date = ?", (h_id, today))
-                conn.commit(); st.rerun()
+            if is_done and not is_done_val:
+                if _fs: _fs.add_habit_log(h_id, today.strftime('%Y-%m-%d'))
+                else: 
+                    cursor = conn.cursor()
+                    cursor.execute("INSERT INTO habit_logs (habit_id, date) VALUES (?, ?)", (h_id, today))
+                    conn.commit()
+                st.rerun()
+            elif not is_done and is_done_val:
+                if _fs: _fs.db.collection("habit_logs").document(f"{h_id}_{today.strftime('%Y-%m-%d')}").delete()
+                else:
+                    cursor = conn.cursor()
+                    cursor.execute("DELETE FROM habit_logs WHERE habit_id = ? AND date = ?", (h_id, today))
+                    conn.commit()
+                st.rerun()
             
             cols[1].write(f"**{h_name}**")
             cols[2].write(f"{streak} 🔥" if streak > 0 else "0 ❄️")
     
-    # --- HABIT PROGRESS GRAPH ---
+    # --- HABIT PROGRESS GRAPH (RESTORED FOR CLOUD) ---
     st.write("---")
     st.caption("7-Day Consistency")
     history_days = [(today - timedelta(days=i)) for i in range(6, -1, -1)]
     history_counts = []
-    for d in history_days:
-        count = pd.read_sql_query(f"SELECT COUNT(*) as c FROM habit_logs WHERE date = '{d}'", conn)['c'][0]
-        history_counts.append(count)
+    
+    if _fs:
+        for d in history_days:
+            d_str = d.strftime('%Y-%m-%d')
+            # Query habit_logs where date == d_str
+            day_logs = _fs.db.collection("habit_logs").where("date", "==", d_str).stream()
+            history_counts.append(len(list(day_logs)))
+    else:
+        for d in history_days:
+            count = pd.read_sql_query(f"SELECT COUNT(*) as c FROM habit_logs WHERE date = '{d}'", conn)['c'][0]
+            history_counts.append(count)
     
     chart_data = pd.DataFrame({"Date": [d.strftime('%b %d') for d in history_days], "Habits": history_counts})
     st.bar_chart(chart_data, x="Date", y="Habits", color="#6366f1")
 
-    conn.close()
+    if conn: conn.close()
     st.markdown('</div>', unsafe_allow_html=True)
 
 def render_calendar_square():
     st.markdown('<div class="bento-card">', unsafe_allow_html=True)
     st.subheader("📅 Calendar Timeline")
     
-    conn = get_db_connection()
-    df = pd.read_sql_query("SELECT title, due_date, category FROM tasks WHERE category = 'Calendar' ORDER BY due_date ASC LIMIT 50", conn)
-    conn.close()
+    events = []
+    if _fs:
+        # Fetch from Firestore
+        events_ref = _fs.db.collection("calendar_events").order_by("start").limit(20).stream()
+        for doc in events_ref:
+            events.append(doc.to_dict())
+    else:
+        # Fallback to SQLite (Legacy tasks with category 'Calendar')
+        conn = get_db_connection()
+        df = pd.read_sql_query("SELECT title, due_date as start, category FROM tasks WHERE category = 'Calendar' ORDER BY due_date ASC LIMIT 50", conn)
+        conn.close()
+        events = df.to_dict('records')
     
-    if df.empty:
+    if not events:
         st.write("Your schedule is wide open! 🕊️")
     else:
-        for index, row in df.iterrows():
-            d = pd.to_datetime(row['due_date']).strftime('%b %d')
-            st.write(f"**{d}** | {row['title'].split(': ')[-1]}")
-            st.caption(f"Source: {row['category']}")
+        for ev in events:
+            try:
+                start_dt = pd.to_datetime(ev['start'])
+                d_str = start_dt.strftime('%b %d | %H:%M')
+                st.write(f"**{d_str}** | {ev['title']}")
+                if ev.get('location'):
+                    st.caption(f"📍 {ev['location']}")
+            except:
+                st.write(f"**{ev.get('start', '')}** | {ev['title']}")
+            st.write("---")
+            
     st.markdown('</div>', unsafe_allow_html=True)
 
 def render_visual_calendar():
@@ -571,6 +796,42 @@ def render_visual_calendar():
 
 # --- MAIN DASHBOARD ---
 st.markdown('<h1 style="text-align: center; margin-bottom: 40px;">Life OS Commander</h1>', unsafe_allow_html=True)
+
+# System Control
+st.markdown("### 🛠️ System Control")
+col_sync1, col_sync2, col_sync3 = st.columns([1, 1, 1])
+
+with col_sync1:
+    if st.button("🔄 Sync Tasks"):
+        try:
+            from google_tasks_sync import sync_google_tasks
+            sync_google_tasks()
+            st.success("Google Tasks Synced!")
+            st.rerun()
+        except Exception as e:
+            st.error(f"Sync failed: {e}")
+
+with col_sync2:
+    if st.button("📅 Sync Calendar"):
+        try:
+            from google_calendar_sync import sync_calendar_events
+            sync_calendar_events()
+            st.success("Google Calendar Synced!")
+            st.rerun()
+        except Exception as e:
+            st.error(f"Sync failed: {e}")
+
+with col_sync3:
+    if st.button("📧 Sync Gmail"):
+        try:
+            from gmail_sync import sync_gmail_intel
+            sync_gmail_intel()
+            st.success("Gmail Inbox Synced!")
+            st.rerun()
+        except Exception as e:
+            st.error(f"Sync failed: {e}")
+
+st.write("---")
 
 # Layout Toggle
 priority = st.radio("Focus Area", ["Deadlines", "Calendar", "Financials", "Learning", "Habits"], horizontal=True, label_visibility="collapsed")

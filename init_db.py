@@ -61,6 +61,51 @@ def init_db():
     )
     ''')
 
+    # 5. Habit Logs
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS habit_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        habit_id INTEGER,
+        date DATE,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    ''')
+
+    # 6. Reminders
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS reminders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        chat_id INTEGER,
+        text TEXT,
+        remind_at DATETIME,
+        status TEXT DEFAULT 'pending'
+    )
+    ''')
+
+    # 7. Transactions
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS transactions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        date DATE,
+        description TEXT,
+        amount REAL,
+        type TEXT,
+        category TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    ''')
+
+    # 8. Financial Goals
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS financial_goals (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        goal_name TEXT,
+        target_amount REAL,
+        current_amount REAL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    ''')
+
     # Insert default settings into Metadata
     cursor.execute("INSERT OR IGNORE INTO metadata (config_key, config_value) VALUES (?, ?)", ('theme', 'Dark'))
     cursor.execute("INSERT OR IGNORE INTO metadata (config_key, config_value) VALUES (?, ?)", ('daily_quote', 'Start where you are. Use what you have. Do what you can.'))

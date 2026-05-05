@@ -63,9 +63,19 @@ def sync_bridge_to_db():
         if to_sync_back:
             for t_id, t_title in to_sync_back:
                 clean_title = t_title.split(": ")[-1]
-                sync_back_sheet.append_row([clean_title])
+                sync_back_sheet.append_row([clean_title, "DONE"]) # Added "DONE" status for Apps Script
                 print(f"Synced back (Done): {clean_title}")
                 cursor.execute("DELETE FROM tasks WHERE id = ?", (t_id,))
+                conn.commit()
+
+        # 1b. Sync NEW Tasks (from Bot/Manual)
+        cursor.execute("SELECT id, title FROM tasks WHERE sync_flag = 'new'")
+        to_push_new = cursor.fetchall()
+        if to_push_new:
+            for t_id, t_title in to_push_new:
+                sync_back_sheet.append_row([t_title, "NEW"])
+                print(f"Synced back (New): {t_title}")
+                cursor.execute("UPDATE tasks SET sync_flag = 'none', category = 'Google' WHERE id = ?", (t_id,))
                 conn.commit()
 
         # 2. Sync Date Updates
@@ -88,8 +98,9 @@ def sync_bridge_to_db():
             conn.close()
             return
 
-        # 1. WIPE PREVIOUS SYNCED DATA ONLY IF WE HAVE NEW DATA
-        cursor.execute("DELETE FROM tasks WHERE category IN ('Google', 'Calendar', 'Inbox')")
+        # 1. WIPE PREVIOUS SYNCED DATA ONLY
+        # Don't wipe 'Inbox' anymore, let it be manual/local storage
+        cursor.execute("DELETE FROM tasks WHERE category IN ('Google', 'Calendar')")
         conn.commit()
 
         print(f"Ingesting {len(data)} items from the bridge...")

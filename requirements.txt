@@ -1,0 +1,19 @@
+streamlit
+pandas
+schedule
+requests
+
+# Telegram + webhook service
+python-telegram-bot
+fastapi
+uvicorn
+
+# Google / Firestore
+google-cloud-firestore
+
+# Gemini client (current code uses google.genai)
+google-genai
+
+# Bank Leumi PDF parser
+pdfplumber
+

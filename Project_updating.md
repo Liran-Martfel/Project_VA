@@ -1,26 +1,149 @@
 # 📂 THE MASTER MANUAL: Life OS Dashboard
-**Project Status**: Step 10 - Integrated Command Center COMPLETE | [▓▓▓▓▓▓▓▓▓░] 90%
-**Last Sync**: 2026-04-25 11:16
+**Project Status**: Step 11 - Cloud Intelligence & Hybrid Mode | [▓▓▓▓▓▓▓▓▓▓] 95%
+**Last Sync**: 2026-05-01 20:35
 **System Protocol**: AI Managed (Direct Updates) | **Detail Level: ABSOLUTE**
+
+---
+
+## 🧾 LIVE LOGBOOK (AUTO-APPENDED)
+*Rule: This section is append-only. We never delete entries — only add new ones every major milestone or ~20 minutes of work.*
+
+### 🔷 2026-05-02 — ROADMAP & SYSTEM FIXES (CURRENT)
+- **Milestone: Nika Engine & Dashboard Repair**
+  - Upgraded Telegram Bot to use `gemini-2.5-flash` to resolve deprecated model API errors.
+  - Fixed an `UnboundLocalError` in the Streamlit Financials component caused by shadowed pandas imports.
+- **Milestone: Phase 1 Core System Fixes**
+  - **Task 1: Google Tasks Sync:** Completely rewrote `sync_google_tasks` in `google_tasks_sync.py` to correctly map to local databases, ignore missing prefixes, and aggressively wipe Ghost Tasks.
+  - **Task 2: Clean Slate Button:** Patched the SQLite date comparison string-matching bug in `app.py`. The Clean Slate feature now correctly sweeps strictly matching overdue IDs directly to 'Today'.
+  - **Task 3: Gmail Intel Filtering:** Rewrote `gmail_sync.py` to target unread emails with the "work" label using `X-GM-RAW` queries and Gemini AI to extract strict due dates. It also natively pulls emails containing "חשבונית", "חשבונית מס", and "הזמנה" in the subject line. Added a dedicated "Sync Gmail" button to the UI.
+
+### 🔷 2026-05-01 — THE GREAT CLOUD MIGRATION (COMPLETE)
+- **Milestone: Cloud Intelligence Stabilization**
+  - Ported Gemini 2.0 Flash intelligence to the Cloud Webhook service.
+  - The bot now recognizes intents (tasks/habits) and writes directly to Firestore.
+
+- **Milestone: Firestore Unified Storage Layer**
+  - Expanded `cloud/storage.py` to support the full Life OS schema (Learning, Financials, Transactions).
+  - Updated `app.py` components to work in "Hybrid Mode" (Auto-detects Firestore vs SQLite).
+
+- **Milestone: Successful Data Migration**
+  - Developed and executed `cloud/migrate_to_firestore.py`.
+  - **Migrated**: 41 Tasks, 4 Habits, and 1 Financial Goal to the `lifeos` database in GCP.
+
+- **Milestone: Communication Loop Closed**
+  - Added `notify_telegram` to the Dashboard. Now, completing a task on the PC sends an instant confirmation to the phone via Telegram.
+
+- **Milestone: AI Engine Stability & Quota Management (Completed)**
+  - Migrated from Gemini 2.0-Flash to `gemini-flash-latest` (1.5) across the entire ecosystem (Bot + Cloud).
+  - Resolved persistent 429 "Resource Exhausted" and 404 model errors.
+  
+- **Milestone: Nika (Liaison) Intelligence Upgrade (Completed)**
+  - **Relative Time Support**: Nika now understands "remind me in 15 minutes" or "בעוד שעה".
+  - **Modification Support**: Added natural language commands to move dates and categories.
+  - **Help Skill**: Added discovery mode—ask Nika "מה את יכולה לעשות?".
+
+- **Milestone: Google Tasks Integration (Completed)**
+  - **Bidirectional Sync**: Nika now pushes tasks directly to the "Life OS" Google Tasks list.
+  - **Dashboard Sync**: Added a "🔄 Sync Google Tasks" button to the Streamlit UI.
+  - **Authentication**: Fully authenticated Google Tasks API via OAuth.
+
+- **Milestone: Google Calendar Integration (Completed)**
+  - **Sync Engine**: Created `google_calendar_sync.py` to fetch upcoming events and persist them to Firestore `calendar_events` collection.
+  - **Dashboard Sync**: Added a "📅 Sync Calendar" button to the Streamlit UI under System Control.
+  - **Visual Timeline**: The Calendar square now dynamically reads live events directly from Firestore instead of legacy SQLite.
+
+- **Milestone: The Luxury Finish - Step 13 (Completed)**
+  - Fully implemented the high-contrast "Cyberpunk/Minimalist" luxury aesthetics.
+  - Added sophisticated micro-animations (slide-up fade-in, glowing hover transitions, interactive bento cards).
+  - Enhanced glassmorphism effects and customized input/button styling for a premium, production-ready feel.
+
+- **Milestone: Nika Hardening (Ongoing)**
+  - Implemented Persistent Reminders (Cloud/Local).
+  - Fixed Cloud PDF Ingestion and Transaction Deduplication.
+
+---
+
+### 🔷 2026-04-26 — GitHub + Telegram Commander Stabilization
+- **Milestone: GitHub Repository Created**
+  - Initialized git locally and pushed the project to GitHub.
+  - **Repo**: `https://github.com/Liran-Martfel/Project_VA`
+  - Added safety scaffolding:
+    - `.gitignore` now blocks secrets and local data: `vault.py`, `life_os.db`, `credentials.json`, `service_account.json`, logs, caches.
+    - Added `vault.example.py` (safe template) and `README.md` quick-start instructions.
+
+- **Milestone: Telegram Commander — Root Cause Identified**
+  - Reproduced Telegram error `409 Conflict`:
+    - Cause: multiple bot instances were polling `getUpdates` at the same time (Telegram allows only one).
+  - Stopped duplicate `telegram_commander.py` processes running in parallel.
+
+- **Milestone: Telegram Commander — Hardening + New Capabilities (Work In Progress)**
+  - Hardened startup:
+    - Added a single-instance lock mechanism to prevent accidental double-runs.
+    - Reduced noisy HTTP logs (to avoid printing token-bearing request URLs).
+  - Safety fix:
+    - Removed the behavior that auto-edited `vault.py` at runtime. If `TELEGRAM_CHAT_ID` is missing, the bot now replies with your chat id and asks you to set it manually.
+  - Functional fixes in progress (based on Liran report):
+    - **PDF ingestion via Telegram**: added better fallback text capture + debug logging to `pdf_debug.txt` (still needs full verification with a real Leumi PDF).
+    - **“Remind me” requests**: added a new `reminder` intent that schedules an in-memory reminder via the bot job queue (needs verification; persistence across restarts still pending).
+
+### 🔷 2026-04-26 — Architecture Decision: Make Life OS Online (Free) + 24/7 Telegram
+- **Goal Clarified by Liran**:
+  - Deploy the Life OS so it’s accessible online and the Telegram agent works **24/7 from phone** (even when the laptop is off).
+  - Preferred hosting: **Google Cloud** (Liran already has a user/account).
+- **Key Architectural Implication**:
+  - To work when the PC is off, the bot + web + database must live in the cloud (or at least the bot + database).
+  - The Telegram agent must write to the same cloud database that the website reads, so every command is instantly reflected in the UI and persisted.
+- **Critical Constraint (to confirm in implementation phase)**:
+  - “Completely free” on Google Cloud usually means **Free Tier / generous quota**, but GCP typically requires a **billing account** even for free-tier services.
+  - We will design for **near-zero cost** with free-tier services and hard quotas/guards.
+
+### 🔷 2026-04-26 — Cloud Readiness Milestone (GCP / Cloud Run / Firestore)
+- **Objective**: Prepare the codebase so Telegram + Dashboard can share one cloud database and run 24/7 from phone.
+- **Scaffolding Added (Repo-Level)**:
+  - Added `requirements.txt` (base dependencies for dashboard + webhook bot + Firestore).
+  - Added Cloud Run Dockerfiles:
+    - `services/dashboard/Dockerfile` (Streamlit on port 8080)
+    - `services/telegram_webhook/Dockerfile` (FastAPI + uvicorn webhook receiver)
+- **Firestore Storage Layer (Initial)**:
+  - Added `cloud/firestore_client.py` and `cloud/storage.py`
+  - Initial implemented collections: `tasks`, `habits`, `habit_logs`
+  - Goal: Telegram writes → Firestore → Dashboard reads (same source of truth)
+- **Dashboard Cloud Mode (Partial)**:
+  - Updated `app.py` with a Firestore-backed pathway for **creating tasks** + **listing open tasks** when `LIFE_OS_STORAGE=firestore`.
+  - Note: other areas (financials/learning/habits UI) still use SQLite and will be migrated in later steps.
+- **Telegram Cloud Bot (Webhook v1)**:
+  - Added `services/telegram_webhook/main.py`:
+    - Receives Telegram updates via `/webhook`
+    - Saves incoming messages as Inbox tasks in Firestore (v1 minimal behavior)
+  - Next: port full intent logic (habits, reminders, PDF ingestion) into the cloud webhook service.
 
 ---
 
 ## 🚀 THE ROADMAP: THE FINAL ASCENT
 *The following steps represent the final path to a Production-Grade Life OS.*
 
-### 🟦 STEP 11: THE HABIT ENGINE (NEXT MISSION)
-- **Objective**: Turn daily discipline into visual data.
-- **Features**: Streak tracking (🔥), daily checkboxes, and consistency heatmaps.
+### 🔷 2026-05-01 — Cloud Migration & Intelligence Stabilization (Phase A Start)
+- **Status**: Commencing full cloud transition.
+- **Goal**: Make Life OS accessible 24/7 via GCP while keeping everything within the **Free Tier**.
+- **The Plan**:
+    1. **Phase A: Intelligence Webhook**: Port Gemini 2.0 Flash logic to the cloud webhook.
+    2. **Phase B: Unified Storage**: Expand Firestore to handle Habits, Learning, and Finances.
+    3. **Phase C: Reporting Loop**: Implement Telegram notifications for Dashboard actions.
+    4. **Phase D: Migration**: Port local SQLite data to Firestore.
 
-### 🟦 STEP 12: FINANCIAL INTELLIGENCE
-- **Objective**: Replace placeholders with real-time money tracking.
-- **Features**: Bank CSV ingestion, expense auto-categorization, and Savings Goal progress.
+---
 
-### 🟦 STEP 13: THE TELEGRAM COMMANDER
-- **Objective**: Remote control via mobile.
-- **Features**: Add tasks, update learning progress, and receive morning briefings via Telegram bot.
+## 🚀 THE ROADMAP: THE FINAL ASCENT
+*The following steps represent the final path to a Production-Grade Life OS.*
 
-### 🟦 STEP 14: THE LUXURY FINISH (UI/UX)
+### 🟦 STEP 11: CLOUD INTELLIGENCE (CURRENT MISSION)
+- **Objective**: Full 24/7 autonomy via GCP.
+- **Features**: Port Gemini AI to Cloud Webhook, Expand Firestore schema, and implement sync-back notifications.
+
+### 🟦 STEP 12: DATA MIGRATION & HYBRID MODE
+- **Objective**: Transfer local legacy data to the cloud and ensure PDF ingestion works in both environments.
+
+### 🟦 STEP 13: THE LUXURY FINISH (UI/UX)
 - **Objective**: Final aesthetic polish for a $10,000 app feel.
 - **Features**: Custom typography, micro-animations, and glassmorphism shadows.
 

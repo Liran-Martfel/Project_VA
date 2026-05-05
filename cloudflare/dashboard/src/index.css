@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg0: 15 23 42; /* slate-900 */
+    --bg1: 30 27 75; /* indigo-950-ish */
+    --card: 255 255 255;
+    --cardA: 0.06;
+    --borderA: 0.10;
+    --text: 248 250 252;
+    --muted: 148 163 184;
+    --accent: 99 102 241; /* indigo-500 */
+    --accent2: 168 85 247; /* purple-500 */
+  }
+
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    @apply text-slate-50;
+    background:
+      radial-gradient(1200px 600px at 15% 10%, rgba(99, 102, 241, 0.25), transparent 60%),
+      radial-gradient(900px 500px at 85% 25%, rgba(168, 85, 247, 0.20), transparent 55%),
+      radial-gradient(900px 600px at 40% 85%, rgba(56, 189, 248, 0.12), transparent 60%),
+      linear-gradient(135deg, rgb(var(--bg1)) 0%, rgb(var(--bg0)) 60%, #050816 100%);
+    margin: 0;
+  }
+}
+
+@layer components {
+  .glass {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow:
+      0 20px 60px rgba(0, 0, 0, 0.45),
+      0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  }
+
+  .glass-hover {
+    @apply transition-transform duration-200;
+  }
+  .glass-hover:hover {
+    transform: translateY(-2px);
+  }
+}
